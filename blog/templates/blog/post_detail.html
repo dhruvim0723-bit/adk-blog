@@ -34,6 +34,37 @@
             <div class="fs-6 lh-lg">
                 {{ post.content|linebreaks }}
             </div>
+
+            <hr class="my-4">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                {% if user.is_authenticated %}
+                    <div class="d-flex gap-2">
+                        <form method="POST" action="{% url 'toggle_like' post.slug %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn {% if is_liked %}btn-success{% else %}btn-outline-success{% endif %} btn-sm">
+                                &#128077; Like ({{ post.likes.count }})
+                            </button>
+                        </form>
+                        <form method="POST" action="{% url 'toggle_dislike' post.slug %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn {% if is_disliked %}btn-danger{% else %}btn-outline-danger{% endif %} btn-sm">
+                                &#128078; Dislike ({{ post.dislikes.count }})
+                            </button>
+                        </form>
+                    </div>
+                    <form method="POST" action="{% url 'toggle_save' post.slug %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn {% if is_saved %}btn-dark{% else %}btn-outline-dark{% endif %} btn-sm">
+                            {% if is_saved %}&#9733; Saved{% else %}&#9734; Save Article{% endif %}
+                        </button>
+                    </form>
+                {% else %}
+                    <div class="text-muted small">
+                        &#128077; {{ post.likes.count }} Likes &bull; &#128078; {{ post.dislikes.count }} Dislikes &mdash;
+                        <a href="{% url 'login' %}" class="text-success fw-semibold text-decoration-none">Log in</a> to like, dislike, or save this article.
+                    </div>
+                {% endif %}
+            </div>
         </article>
 
         {% if related_posts %}

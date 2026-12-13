@@ -62,6 +62,10 @@ def post_detail(request, slug):
         category=post.category
     ).exclude(id=post.id)[:3] if post.category else []
 
+    is_liked = request.user.is_authenticated and post.likes.filter(id=request.user.id).exists()
+    is_disliked = request.user.is_authenticated and post.dislikes.filter(id=request.user.id).exists()
+    is_saved = request.user.is_authenticated and post.saved_by.filter(id=request.user.id).exists()
+
     if request.method == 'POST':
         name = request.POST.get('name', '').strip()
         email = request.POST.get('email', '').strip()
@@ -80,7 +84,53 @@ def post_detail(request, slug):
         'post': post,
         'comments': comments,
         'related_posts': related_posts,
+        'is_liked': is_liked,
+        'is_disliked': is_disliked,
+        'is_saved': is_saved,
     })
+
+
+@login_required
+def toggle_like(request, slug):
+    if request.method == 'POST':
+        post = get_object_or_404(Post, slug=slug, status='published')
+        if post.likes.filter(id=request.user.id).exists():
+            post.likes.remove(request.user)
+        else:
+            post.likes.add(request.user)
+            post.dislikes.remove(request.user)
+    return redirect('post_detail', slug=slug)
+
+
+@login_required
+def toggle_dislike(request, slug):
+    if request.method == 'POST':
+        post = get_object_or_404(Post, slug=slug, status='published')
+        if post.dislikes.filter(id=request.user.id).exists():
+            post.dislikes.remove(request.user)
+        else:
+            post.dislikes.add(request.user)
+            post.likes.remove(request.user)
+    return redirect('post_detail', slug=slug)
+
+
+@login_required
+def toggle_save(request, slug):
+    if request.method == 'POST':
+        post = get_object_or_404(Post, slug=slug, status='published')
+        if post.saved_by.filter(id=request.user.id).exists():
+            post.saved_by.remove(request.user)
+            messages.info(request, "Removed from Saved Articles.")
+        else:
+            post.saved_by.add(request.user)
+            messages.success(request, "Article saved to your bookmarks!")
+    return redirect('post_detail', slug=slug)
+
+
+@login_required
+def saved_posts(request):
+    posts = request.user.saved_posts.filter(status='published').order_by('-created_at')
+    return render(request, 'blog/saved_posts.html', {'posts': posts})
 
 
 @role_required(['author', 'admin'])
@@ -167,11 +217,13 @@ def profile_view(request):
     profile = request.user.profile
     published_count = Post.objects.filter(author=request.user, status='published').count()
     draft_count = Post.objects.filter(author=request.user, status='draft').count()
+    saved_count = request.user.saved_posts.count()
 
     return render(request, 'blog/profile.html', {
         'profile': profile,
         'published_count': published_count,
         'draft_count': draft_count,
+        'saved_count': saved_count,
     })
 
 

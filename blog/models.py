@@ -1,5 +1,5 @@
-from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
@@ -20,13 +20,17 @@ class Post(models.Model):
         ('draft', 'Draft'),
         ('published', 'Published'),
     )
+
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True)
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='blog_posts')
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')
     cover_image = models.ImageField(upload_to='post_covers/', blank=True, null=True)
     content = models.TextField()
-    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='published')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='draft')
+    likes = models.ManyToManyField(User, related_name='liked_posts', blank=True)
+    dislikes = models.ManyToManyField(User, related_name='disliked_posts', blank=True)
+    saved_by = models.ManyToManyField(User, related_name='saved_posts', blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -58,19 +62,20 @@ class Profile(models.Model):
         ('author', 'Author'),
         ('admin', 'Admin'),
     )
+
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='reader')
-    two_factor_enabled = models.BooleanField(default=False)
     totp_secret = models.CharField(max_length=32, blank=True, null=True)
+    two_factor_enabled = models.BooleanField(default=False)
 
     def __str__(self):
         return f"{self.user.username} ({self.role})"
 
 
 @receiver(post_save, sender=User)
-def create_or_save_user_profile(sender, instance, created, **kwargs):
+def create_or_update_user_profile(sender, instance, created, **kwargs):
     if created:
         role = 'admin' if instance.is_superuser else 'reader'
         Profile.objects.create(user=instance, role=role)
-    elif hasattr(instance, 'profile'):
-        instance.profile.save()
+    else:
+        Profile.objects.get_or_create(user=instance)

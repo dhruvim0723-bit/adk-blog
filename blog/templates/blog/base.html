@@ -31,6 +31,7 @@
                         <a href="{% url 'post_create' %}" class="btn btn-success btn-sm">+ Write Post</a>
                         <a href="{% url 'my_posts' %}" class="btn btn-outline-dark btn-sm">My Posts</a>
                     {% endif %}
+                    <a href="{% url 'saved_posts' %}" class="btn btn-outline-dark btn-sm">Saved</a>
                     <a href="{% url 'profile' %}" class="text-decoration-none text-dark fw-semibold small ms-1 px-2 py-1 rounded bg-white border">
                         {{ user.username }}
                         <span class="badge bg-success text-capitalize">{{ user.profile.role }}</span>
