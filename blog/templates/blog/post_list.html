@@ -1,11 +1,11 @@
 {% extends 'blog/base.html' %}
 
-{% block title %}ADK Blog - Stories, Tech &amp; Ideas{% endblock %}
+{% block title %}ADK Blog - Stories, Insights &amp; Ideas{% endblock %}
 
 {% block content %}
 <section class="hero-pattern border rounded-4 p-4 p-md-5 mb-4 text-center shadow-sm">
     <span class="badge rounded-pill px-3 py-2 mb-2" style="background-color: #1b4332;">Welcome to ADK Blog</span>
-    <h1 class="display-6 fw-bold mb-2" style="color: #1b4332;">Insights on Technology, Travel &amp; Campus Life</h1>
+    <h1 class="display-6 fw-bold mb-2" style="color: #1b4332;">Stories, Insights &amp; Ideas Across Every Topic</h1>
     <p class="text-muted mx-auto mb-0" style="max-width: 620px;">
         Read curated articles, explore categories, bookmark favorites, and join the conversation.
     </p>
@@ -13,8 +13,11 @@
 
 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
     <div class="d-flex flex-wrap gap-2">
-        <a href="{% url 'post_list' %}" class="btn category-pill {% if not selected_category %}btn-forest{% else %}btn-white border bg-white text-dark{% endif %}">
-            All Topics
+        <a href="{% url 'post_list' %}" class="btn category-pill {% if not is_filtered_or_all %}btn-forest{% else %}btn-white border bg-white text-dark{% endif %}">
+            Highlights
+        </a>
+        <a href="?view=all" class="btn category-pill {% if show_all and not selected_category %}btn-forest{% else %}btn-white border bg-white text-dark{% endif %}">
+            All Articles
         </a>
         {% for category in categories %}
             <a href="?category={{ category.slug }}" class="btn category-pill {% if selected_category == category.slug %}btn-forest{% else %}btn-white border bg-white text-dark{% endif %}">
@@ -28,8 +31,9 @@
 </div>
 
 {% if posts %}
-    {% with featured=posts.0 %}
-        {% if not selected_category and not query %}
+    {% if not is_filtered_or_all %}
+        <!-- 1. Featured Latest Story -->
+        {% with featured=posts.0 %}
             <div class="card post-card border-0 shadow-sm mb-5 bg-white">
                 <div class="row g-0 align-items-center">
                     <div class="col-md-6">
@@ -72,12 +76,87 @@
                     </div>
                 </div>
             </div>
-        {% endif %}
-    {% endwith %}
+        {% endwith %}
 
-    <div class="row g-4">
-        {% for post in posts %}
-            {% if selected_category or query or not forloop.first %}
+        <!-- 2. Next 3 Recent Articles -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0" style="color: #1b4332;">Recent Stories</h4>
+            {% if total_count > 4 %}
+                <a href="?view=all" class="text-decoration-none fw-semibold small" style="color: #1b4332;">
+                    View All ({{ total_count }}) &rarr;
+                </a>
+            {% endif %}
+        </div>
+
+        <div class="row g-4">
+            {% for post in posts %}
+                {% if not forloop.first %}
+                    <div class="col-md-6 col-lg-4">
+                        <div class="card post-card h-100 border-0 shadow-sm bg-white">
+                            <a href="{% url 'post_detail' post.slug %}" class="cover-zoom-wrap">
+                                {% if post.cover_image %}
+                                    <img src="{{ post.cover_image.url }}" class="cover-zoom-img" alt="{{ post.title }}" style="height: 210px;">
+                                {% else %}
+                                    <div class="cover-zoom-img d-flex align-items-center justify-content-center" style="height: 210px;">
+                                        <span class="editorial-title fw-bold" style="color: #1b4332;">ADK Blog</span>
+                                    </div>
+                                {% endif %}
+                                <div class="cover-popup-overlay">
+                                    <span class="text-white small fw-semibold">&#128077; {{ post.likes.count }}</span>
+                                    <span class="cover-popup-badge">Open Article &rarr;</span>
+                                </div>
+                            </a>
+                            <div class="card-body d-flex flex-column p-4">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    {% if post.category %}
+                                        <span class="badge rounded-pill bg-pista text-dark border">{{ post.category.name }}</span>
+                                    {% else %}
+                                        <span></span>
+                                    {% endif %}
+                                    <small class="text-muted">{{ post.created_at|date:"M d, Y" }}</small>
+                                </div>
+                                <h5 class="card-title editorial-title fw-bold mb-2">
+                                    <a href="{% url 'post_detail' post.slug %}" class="text-decoration-none text-dark">{{ post.title }}</a>
+                                </h5>
+                                <p class="card-text text-secondary small flex-grow-1 mb-3">{{ post.content|truncatewords:22 }}</p>
+                                <div class="d-flex justify-content-between align-items-center pt-3 border-top">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="author-avatar">{{ post.author.username|slice:":1" }}</span>
+                                        <small class="fw-semibold text-dark">{{ post.author.username }}</small>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <small class="text-muted">&#128077; {{ post.likes.count }} &bull; &#128172; {{ post.comments.count }}</small>
+                                        <a href="{% url 'post_detail' post.slug %}" class="text-decoration-none fw-semibold small" style="color: #1b4332;">Read &rarr;</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        <!-- 3. Show More / Explore All CTA -->
+        {% if total_count > 4 %}
+            <div class="text-center mt-5">
+                <a href="?view=all" class="btn btn-outline-forest rounded-pill px-5 py-2 fw-semibold shadow-sm">
+                    Show More &amp; See All {{ total_count }} Articles &rarr;
+                </a>
+            </div>
+        {% endif %}
+
+    {% else %}
+        <!-- Full Paginated Grid (All Articles / Category / Search) -->
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h4 class="fw-bold mb-0" style="color: #1b4332;">
+                {% if selected_category %}Category Archive{% elif query %}Search Results{% else %}All Published Articles{% endif %}
+                <span class="badge rounded-pill bg-pista text-dark border fs-6 ms-2">{{ total_count }}</span>
+            </h4>
+            <a href="{% url 'post_list' %}" class="btn btn-outline-forest btn-sm rounded-pill px-3">&larr; Back to Highlights</a>
+        </div>
+
+        <div class="row g-4">
+            {% for post in posts %}
                 <div class="col-md-6 col-lg-4">
                     <div class="card post-card h-100 border-0 shadow-sm bg-white">
                         <a href="{% url 'post_detail' post.slug %}" class="cover-zoom-wrap">
@@ -119,14 +198,36 @@
                         </div>
                     </div>
                 </div>
-            {% endif %}
-        {% endfor %}
-    </div>
+            {% endfor %}
+        </div>
+
+        {% if page_obj and page_obj.has_other_pages %}
+            <nav class="mt-5 d-flex justify-content-center">
+                <ul class="pagination gap-2">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link rounded-pill px-3 text-dark" href="?{% if show_all %}view=all&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}{% if query %}q={{ query }}&{% endif %}page={{ page_obj.previous_page_number }}">&larr; Previous</a>
+                        </li>
+                    {% endif %}
+                    <li class="page-item disabled">
+                        <span class="page-link rounded-pill px-3 bg-pista text-dark fw-semibold border-0">
+                            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link rounded-pill px-3 text-dark" href="?{% if show_all %}view=all&{% endif %}{% if selected_category %}category={{ selected_category }}&{% endif %}{% if query %}q={{ query }}&{% endif %}page={{ page_obj.next_page_number }}">Next &rarr;</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% endif %}
 {% else %}
     <div class="card border-0 shadow-sm rounded-4 p-5 text-center">
         <h4 class="fw-bold mb-2">No articles match your filter</h4>
         <p class="text-muted mb-3">Try clearing your search or selecting another category.</p>
-        <a href="{% url 'post_list' %}" class="btn btn-forest rounded-pill px-4 align-self-center">View All Articles</a>
+        <a href="{% url 'post_list' %}" class="btn btn-forest rounded-pill px-4 align-self-center">View Highlights</a>
     </div>
 {% endif %}
 {% endblock %}

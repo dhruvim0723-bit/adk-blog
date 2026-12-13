@@ -28,7 +28,6 @@
             font-family: 'Lora', serif;
             letter-spacing: -0.015em;
         }
-        /* Top Reading Progress Bar */
         #readingProgress {
             position: fixed;
             top: 0;
@@ -39,14 +38,12 @@
             z-index: 1060;
             transition: width 0.1s ease-out;
         }
-        /* Top Utility Ribbon */
         .top-ribbon {
             background-color: var(--forest-dark);
             color: #e8f5e9;
             font-size: 0.78rem;
             letter-spacing: 0.02em;
         }
-        /* Frosted Pista Navbar */
         .navbar-glass {
             background-color: rgba(216, 243, 220, 0.92) !important;
             backdrop-filter: blur(12px);
@@ -192,7 +189,6 @@
             padding-top: 0.2rem;
             color: var(--forest-dark);
         }
-        /* Rich Editorial Footer */
         .footer-editorial {
             background: linear-gradient(180deg, #e3f6e6 0%, #ccecd2 100%);
             border-top: 2px solid rgba(27, 67, 50, 0.15);
@@ -224,11 +220,11 @@
 <body class="d-flex flex-column min-vh-100">
     <div id="readingProgress"></div>
 
-    <!-- Top Security & Editorial Strip -->
+    <!-- Top Utility Strip -->
     <div class="top-ribbon py-1">
         <div class="container d-flex justify-content-between align-items-center">
             <span><i class="bi bi-shield-lock-fill me-1"></i> Secured with Argon2id, Role-Based Access &amp; TOTP 2FA</span>
-            <span class="d-none d-sm-inline">ADK Editorial Platform &bull; MCA Semester 1</span>
+            <span class="d-none d-sm-inline">Open Publishing &amp; Community Reader Platform</span>
         </div>
     </div>
 
@@ -239,7 +235,7 @@
                 <img src="{% static 'blog/logo.png' %}" alt="ADK Blog" height="44" class="rounded-3 shadow-sm border border-success-subtle">
                 <div class="lh-1">
                     <span class="editorial-title fw-bold fs-4 d-block" style="color: #1b4332;">ADK Blog</span>
-                    <small class="text-muted" style="font-size: 0.7rem; letter-spacing: 0.04em;">STORIES &bull; TECH &bull; IDEAS</small>
+                    <small class="text-muted" style="font-size: 0.7rem; letter-spacing: 0.04em;">STORIES &bull; PERSPECTIVES &bull; IDEAS</small>
                 </div>
             </a>
 
@@ -248,11 +244,15 @@
             </button>
 
             <div class="collapse navbar-collapse" id="adkNavbar">
-                <!-- Primary Nav Links -->
                 <ul class="navbar-nav me-auto mb-2 mb-lg-0 gap-1">
                     <li class="nav-item">
                         <a class="nav-link nav-link-editorial" href="{% url 'post_list' %}">
                             <i class="bi bi-house-door me-1"></i>Home
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link nav-link-editorial" href="{% url 'post_list' %}?view=all">
+                            <i class="bi bi-grid me-1"></i>All Articles
                         </a>
                     </li>
                     {% if user.is_authenticated %}
@@ -271,7 +271,6 @@
                     {% endif %}
                 </ul>
 
-                <!-- Right Search & Account Controls -->
                 <div class="d-flex align-items-center gap-2 flex-wrap">
                     <form class="d-flex align-items-center search-pill-group" method="GET" action="{% url 'post_list' %}">
                         <i class="bi bi-search text-muted small me-2"></i>
@@ -286,7 +285,6 @@
                             </a>
                         {% endif %}
 
-                        <!-- Account Dropdown Menu -->
                         <div class="dropdown">
                             <button class="btn btn-white bg-white border rounded-pill btn-sm px-3 py-1 d-flex align-items-center gap-2 shadow-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                 <span class="author-avatar" style="width: 24px; height: 24px; font-size: 0.7rem;">{{ user.username|slice:":1" }}</span>
@@ -357,7 +355,7 @@
                         <span class="editorial-title fw-bold fs-4" style="color: #1b4332;">ADK Blog</span>
                     </div>
                     <p class="text-muted small mb-3" style="max-width: 380px;">
-                        A role-based publishing platform designed for thoughtful articles on technology, travel, cybersecurity, and student life.
+                        An open publishing platform for writers, creators, and curious readers across every topic—from technology and gaming to travel, culture, and everyday ideas.
                     </p>
                     <div class="d-flex flex-wrap gap-2">
                         <span class="security-chip"><i class="bi bi-key-fill me-1"></i>Argon2id</span>
@@ -370,24 +368,24 @@
                 <div class="col-6 col-lg-3">
                     <h6 class="fw-bold text-uppercase small mb-3" style="color: #1b4332; letter-spacing: 0.06em;">Navigation</h6>
                     <ul class="list-unstyled mb-0">
-                        <li><a href="{% url 'post_list' %}" class="footer-link">All Articles</a></li>
+                        <li><a href="{% url 'post_list' %}?view=all" class="footer-link">Explore All Articles</a></li>
                         {% if user.is_authenticated %}
                             <li><a href="{% url 'saved_posts' %}" class="footer-link">Saved Bookmarks</a></li>
                             <li><a href="{% url 'profile' %}" class="footer-link">Account &amp; Security</a></li>
                             <li><a href="{% url 'setup_2fa' %}" class="footer-link">Two-Factor Auth (2FA)</a></li>
                         {% else %}
                             <li><a href="{% url 'login' %}" class="footer-link">Member Login</a></li>
-                            <li><a href="{% url 'register' %}" class="footer-link">Create an Account</a></li>
+                            <li><a href="{% url 'register' %}" class="footer-link">Join as Reader or Author</a></li>
                         {% endif %}
                     </ul>
                 </div>
 
-                <!-- Column 3: Project Info & Back to Top -->
+                <!-- Column 3: Community & Back to Top -->
                 <div class="col-6 col-lg-4 d-flex flex-column justify-content-between">
                     <div>
-                        <h6 class="fw-bold text-uppercase small mb-3" style="color: #1b4332; letter-spacing: 0.06em;">Platform Stack</h6>
+                        <h6 class="fw-bold text-uppercase small mb-3" style="color: #1b4332; letter-spacing: 0.06em;">For Everyone</h6>
                         <p class="text-muted small mb-3">
-                            Developed with Python, Django, SQLite, Bootstrap 5, and PyOTP as an MCA Semester 1 Web Development project.
+                            Read freely without limits, bookmark stories for later, or register as an Author to share your own voice with the community.
                         </p>
                     </div>
                     <div>
@@ -400,7 +398,7 @@
 
             <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center pt-3 small text-muted gap-2">
                 <span>&copy; 2026 <strong>ADK Blog</strong>. All rights reserved.</span>
-                <span>Crafted with Pista &amp; Forest Editorial Theme</span>
+                <span>Built for Readers &amp; Creators Everywhere</span>
             </div>
         </div>
     </footer>

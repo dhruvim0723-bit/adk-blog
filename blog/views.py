@@ -9,6 +9,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
@@ -32,12 +33,14 @@ def role_required(allowed_roles):
 
 
 def post_list(request):
-    posts = Post.objects.filter(status='published')
+    all_published = Post.objects.filter(status='published')
     categories = Category.objects.all()
 
     category_slug = request.GET.get('category')
     query = request.GET.get('q')
+    show_all = request.GET.get('view') == 'all'
 
+    posts = all_published
     if category_slug:
         posts = posts.filter(category__slug=category_slug)
 
@@ -46,11 +49,28 @@ def post_list(request):
             Q(title__icontains=query) | Q(content__icontains=query)
         )
 
+    is_filtered_or_all = bool(category_slug or query or show_all)
+    total_count = posts.count()
+    page_obj = None
+
+    if is_filtered_or_all:
+        paginator = Paginator(posts, 6)
+        page_number = request.GET.get('page')
+        page_obj = paginator.get_page(page_number)
+        display_posts = page_obj
+    else:
+        # Homepage shows 1 Featured + 3 Latest = 4 posts max
+        display_posts = posts[:4]
+
     return render(request, 'blog/post_list.html', {
-        'posts': posts,
+        'posts': display_posts,
+        'page_obj': page_obj,
         'categories': categories,
         'selected_category': category_slug,
         'query': query,
+        'show_all': show_all,
+        'is_filtered_or_all': is_filtered_or_all,
+        'total_count': total_count,
     })
 
 
