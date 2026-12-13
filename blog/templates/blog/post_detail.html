@@ -14,7 +14,10 @@
                 {% endif %}
                 {% if user.is_authenticated %}
                     {% if user == post.author or user.is_superuser or user.profile.role == 'admin' %}
-                        <a href="{% url 'post_edit' post.slug %}" class="btn btn-outline-success btn-sm">Edit Article</a>
+                        <div class="d-flex gap-2">
+                            <a href="{% url 'post_edit' post.slug %}" class="btn btn-outline-success btn-sm">Edit Article</a>
+                            <a href="{% url 'post_delete' post.slug %}" class="btn btn-outline-danger btn-sm">Delete</a>
+                        </div>
                     {% endif %}
                 {% endif %}
             </div>
@@ -32,6 +35,24 @@
                 {{ post.content|linebreaks }}
             </div>
         </article>
+
+        {% if related_posts %}
+            <section class="mb-4">
+                <h5 class="fw-bold mb-3">More in {{ post.category.name }}</h5>
+                <div class="row g-3">
+                    {% for rel in related_posts %}
+                        <div class="col-md-4">
+                            <div class="card h-100 shadow-sm border-0 p-3">
+                                <h6 class="fw-bold mb-1">
+                                    <a href="{% url 'post_detail' rel.slug %}" class="text-decoration-none text-dark">{{ rel.title|truncatechars:50 }}</a>
+                                </h6>
+                                <small class="text-muted">{{ rel.created_at|date:"M d, Y" }}</small>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </section>
+        {% endif %}
 
         <section class="card shadow-sm border-0 p-4">
             <h4 class="fw-bold mb-3">Comments ({{ comments.count }})</h4>
@@ -54,10 +75,10 @@
                 {% csrf_token %}
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
-                        <input type="text" name="name" class="form-control" placeholder="Your Name" required>
+                        <input type="text" name="name" class="form-control" placeholder="Your Name" value="{% if user.is_authenticated %}{{ user.username }}{% endif %}" required>
                     </div>
                     <div class="col-md-6">
-                        <input type="email" name="email" class="form-control" placeholder="Your Email" required>
+                        <input type="email" name="email" class="form-control" placeholder="Your Email" value="{% if user.is_authenticated %}{{ user.email }}{% endif %}" required>
                     </div>
                 </div>
                 <div class="mb-3">

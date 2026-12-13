@@ -1,0 +1,58 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}My Posts - ADK Blog{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="fw-bold mb-0">Manage Articles</h2>
+        <small class="text-muted">View, edit, publish drafts, or delete articles</small>
+    </div>
+    <a href="{% url 'post_create' %}" class="btn btn-success">+ Write New Post</a>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="bg-pista">
+                <tr>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Author</th>
+                    <th>Status</th>
+                    <th>Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for post in posts %}
+                    <tr>
+                        <td class="fw-semibold">{{ post.title }}</td>
+                        <td>{{ post.category.name|default:"—" }}</td>
+                        <td>{{ post.author.username }}</td>
+                        <td>
+                            {% if post.status == 'published' %}
+                                <span class="badge bg-success">Published</span>
+                            {% else %}
+                                <span class="badge bg-warning text-dark">Draft</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ post.created_at|date:"M d, Y" }}</td>
+                        <td class="text-end">
+                            {% if post.status == 'published' %}
+                                <a href="{% url 'post_detail' post.slug %}" class="btn btn-outline-secondary btn-sm">View</a>
+                            {% endif %}
+                            <a href="{% url 'post_edit' post.slug %}" class="btn btn-outline-success btn-sm">Edit</a>
+                            <a href="{% url 'post_delete' post.slug %}" class="btn btn-outline-danger btn-sm">Delete</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No articles found yet. Click "+ Write New Post" to create one.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

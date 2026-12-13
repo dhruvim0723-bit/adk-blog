@@ -57,25 +57,29 @@ def post_list(request):
 def post_detail(request, slug):
     post = get_object_or_404(Post, slug=slug, status='published')
     comments = post.comments.filter(active=True)
-    new_comment = None
+    related_posts = Post.objects.filter(
+        status='published',
+        category=post.category
+    ).exclude(id=post.id)[:3] if post.category else []
 
     if request.method == 'POST':
         name = request.POST.get('name', '').strip()
         email = request.POST.get('email', '').strip()
         body = request.POST.get('body', '').strip()
         if name and email and body:
-            new_comment = Comment.objects.create(
+            Comment.objects.create(
                 post=post,
                 name=name,
                 email=email,
                 body=body
             )
+            messages.success(request, "Your comment has been posted!")
             return redirect('post_detail', slug=post.slug)
 
     return render(request, 'blog/post_detail.html', {
         'post': post,
         'comments': comments,
-        'new_comment': new_comment,
+        'related_posts': related_posts,
     })
 
 
@@ -97,7 +101,7 @@ def post_create(request):
             messages.success(request, "Article saved successfully!")
             if post.status == 'published':
                 return redirect('post_detail', slug=post.slug)
-            return redirect('post_list')
+            return redirect('my_posts')
     else:
         form = PostForm()
 
@@ -121,13 +125,53 @@ def post_edit(request, slug):
             messages.success(request, "Article updated successfully!")
             if post.status == 'published':
                 return redirect('post_detail', slug=post.slug)
-            return redirect('post_list')
+            return redirect('my_posts')
     else:
         form = PostForm(instance=post)
 
     return render(request, 'blog/post_form.html', {
         'form': form,
         'form_title': 'Edit Article',
+    })
+
+
+@role_required(['author', 'admin'])
+def post_delete(request, slug):
+    post = get_object_or_404(Post, slug=slug)
+    user_role = getattr(getattr(request.user, 'profile', None), 'role', 'reader')
+    if post.author != request.user and user_role != 'admin' and not request.user.is_superuser:
+        return HttpResponseForbidden("You can only delete your own articles.")
+
+    if request.method == 'POST':
+        title = post.title
+        post.delete()
+        messages.success(request, f'Article "{title}" has been deleted.')
+        return redirect('my_posts')
+
+    return render(request, 'blog/post_confirm_delete.html', {'post': post})
+
+
+@role_required(['author', 'admin'])
+def my_posts(request):
+    user_role = getattr(getattr(request.user, 'profile', None), 'role', 'reader')
+    if user_role == 'admin' or request.user.is_superuser:
+        posts = Post.objects.all().order_by('-created_at')
+    else:
+        posts = Post.objects.filter(author=request.user).order_by('-created_at')
+
+    return render(request, 'blog/my_posts.html', {'posts': posts})
+
+
+@login_required
+def profile_view(request):
+    profile = request.user.profile
+    published_count = Post.objects.filter(author=request.user, status='published').count()
+    draft_count = Post.objects.filter(author=request.user, status='draft').count()
+
+    return render(request, 'blog/profile.html', {
+        'profile': profile,
+        'published_count': published_count,
+        'draft_count': draft_count,
     })
 
 
@@ -175,6 +219,7 @@ def login_view(request):
                 request.session['pre_2fa_user_id'] = user.id
                 return redirect('verify_2fa')
             login(request, user)
+            messages.success(request, f"Welcome back, {user.username}!")
             return redirect('post_list')
         else:
             attempts += 1
@@ -187,6 +232,7 @@ def login_view(request):
 
 def logout_view(request):
     logout(request)
+    messages.info(request, "You have been logged out securely.")
     return redirect('post_list')
 
 
@@ -251,6 +297,7 @@ def verify_2fa_view(request):
         if totp.verify(otp_code, valid_window=1):
             request.session.pop('pre_2fa_user_id', None)
             login(request, user)
+            messages.success(request, f"2FA verified! Welcome back, {user.username}.")
             return redirect('post_list')
         else:
             messages.error(request, "Invalid or expired 6-digit code. Please try again.")
