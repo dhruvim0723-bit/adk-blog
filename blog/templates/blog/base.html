@@ -10,12 +10,25 @@
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark shadow-sm">
         <div class="container">
             <a class="navbar-brand fw-bold" href="{% url 'post_list' %}">ADK Blog</a>
-            <div class="d-flex align-items-center ms-auto gap-2">
+            <div class="d-flex align-items-center ms-auto gap-2 flex-wrap">
                 <form class="d-flex" method="GET" action="{% url 'post_list' %}">
                     <input class="form-control form-control-sm me-2" type="search" name="q" placeholder="Search articles..." value="{{ query|default:'' }}">
                     <button class="btn btn-primary btn-sm" type="submit">Search</button>
                 </form>
-                <a href="/admin/" class="btn btn-outline-light btn-sm">Admin</a>
+
+                {% if user.is_authenticated %}
+                    <span class="text-light small ms-2">
+                        {{ user.username }}
+                        <span class="badge bg-secondary text-capitalize">{{ user.profile.role }}</span>
+                    </span>
+                    {% if user.is_staff or user.profile.role == 'admin' %}
+                        <a href="/admin/" class="btn btn-outline-light btn-sm">Admin</a>
+                    {% endif %}
+                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">Logout</a>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-outline-light btn-sm">Login</a>
+                    <a href="{% url 'register' %}" class="btn btn-primary btn-sm">Sign Up</a>
+                {% endif %}
             </div>
         </div>
     </nav>
