@@ -6,53 +6,206 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}ADK Blog{% endblock %}</title>
     <link rel="icon" type="image/png" href="{% static 'blog/logo.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <style>
+        :root {
+            --pista-bg: #d8f3dc;
+            --pista-soft: #eef9f0;
+            --forest-dark: #1b4332;
+            --forest-mid: #2d6a4f;
+            --accent-mint: #52b788;
+        }
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f6f9f7;
+            color: #1f2933;
+        }
+        h1, h2, h3, .editorial-title {
+            font-family: 'Lora', serif;
+            letter-spacing: -0.015em;
+        }
+        /* Top Reading Progress Bar */
+        #readingProgress {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 3px;
+            width: 0%;
+            background: linear-gradient(90deg, var(--forest-dark), var(--accent-mint));
+            z-index: 1060;
+            transition: width 0.1s ease-out;
+        }
+        /* Frosted Pista Navbar */
+        .navbar-glass {
+            background-color: rgba(216, 243, 220, 0.88) !important;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
         .bg-pista {
-            background-color: #d8f3dc !important;
+            background-color: var(--pista-bg) !important;
+        }
+        .bg-pista-soft {
+            background-color: var(--pista-soft) !important;
+        }
+        /* Subtle Hero Dot Pattern */
+        .hero-pattern {
+            background-color: var(--pista-soft);
+            background-image: radial-gradient(rgba(27, 67, 50, 0.14) 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+        .btn-forest {
+            background-color: var(--forest-dark);
+            border-color: var(--forest-dark);
+            color: #fff;
+            transition: all 0.2s ease;
+        }
+        .btn-forest:hover {
+            background-color: var(--forest-mid);
+            border-color: var(--forest-mid);
+            color: #fff;
+            transform: translateY(-1px);
+        }
+        .btn-outline-forest {
+            border-color: var(--forest-dark);
+            color: var(--forest-dark);
+            transition: all 0.2s ease;
+        }
+        .btn-outline-forest:hover {
+            background-color: var(--forest-dark);
+            color: #fff;
+        }
+        /* Author Monogram Circle */
+        .author-avatar {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--forest-dark), var(--forest-mid));
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.78rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+        /* Card Lift & Cover Popup */
+        .post-card {
+            border-radius: 16px;
+            overflow: hidden;
+            transition: transform 0.28s cubic-bezier(0.165, 0.84, 0.44, 1), box-shadow 0.28s ease;
+        }
+        .post-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 16px 32px rgba(27, 67, 50, 0.13) !important;
+        }
+        .cover-zoom-wrap {
+            position: relative;
+            display: block;
+            overflow: hidden;
+            background-color: var(--pista-bg);
+        }
+        .cover-zoom-img {
+            width: 100%;
+            object-fit: cover;
+            transition: transform 0.5s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+        .cover-zoom-wrap:hover .cover-zoom-img {
+            transform: scale(1.09);
+        }
+        .cover-popup-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, rgba(27, 67, 50, 0.82) 0%, rgba(27, 67, 50, 0.12) 60%, transparent 100%);
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            padding: 1rem 1.25rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .cover-zoom-wrap:hover .cover-popup-overlay {
+            opacity: 1;
+        }
+        .cover-popup-badge {
+            background-color: #ffffff;
+            color: var(--forest-dark);
+            font-weight: 600;
+            font-size: 0.8rem;
+            padding: 0.4rem 0.95rem;
+            border-radius: 50px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
+            transform: translateY(12px) scale(0.95);
+            transition: transform 0.35s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+        .cover-zoom-wrap:hover .cover-popup-badge {
+            transform: translateY(0) scale(1);
+        }
+        .category-pill {
+            border-radius: 50px;
+            padding: 0.42rem 1.05rem;
+            font-weight: 500;
+            font-size: 0.875rem;
+            transition: all 0.18s ease;
+        }
+        /* Magazine Drop Cap on Article Body */
+        .article-body p:first-of-type::first-letter {
+            font-family: 'Lora', serif;
+            font-size: 3.1rem;
+            font-weight: 700;
+            float: left;
+            line-height: 0.85;
+            padding-right: 0.65rem;
+            padding-top: 0.2rem;
+            color: var(--forest-dark);
         }
     </style>
 </head>
-<body class="bg-light d-flex flex-column min-vh-100">
-    <nav class="navbar navbar-expand-lg navbar-light bg-pista border-bottom shadow-sm">
+<body class="d-flex flex-column min-vh-100">
+    <div id="readingProgress"></div>
+
+    <nav class="navbar navbar-expand-lg navbar-light navbar-glass border-bottom sticky-top py-2">
         <div class="container">
             <a class="navbar-brand fw-bold text-dark d-flex align-items-center gap-2" href="{% url 'post_list' %}">
-                <img src="{% static 'blog/logo.png' %}" alt="ADK Blog" height="40" class="rounded">
-                <span>ADK Blog</span>
+                <img src="{% static 'blog/logo.png' %}" alt="ADK Blog" height="40" class="rounded-3 shadow-sm">
+                <span class="fs-5" style="color: #1b4332;">ADK Blog</span>
             </a>
             <div class="d-flex align-items-center ms-auto gap-2 flex-wrap">
                 <form class="d-flex" method="GET" action="{% url 'post_list' %}">
-                    <input class="form-control form-control-sm me-2" type="search" name="q" placeholder="Search articles..." value="{{ query|default:'' }}">
-                    <button class="btn btn-success btn-sm" type="submit">Search</button>
+                    <input class="form-control form-control-sm rounded-pill px-3 me-2 border-0 shadow-sm" type="search" name="q" placeholder="Search articles..." value="{{ query|default:'' }}">
+                    <button class="btn btn-forest btn-sm rounded-pill px-3" type="submit">Search</button>
                 </form>
 
                 {% if user.is_authenticated %}
                     {% if user.is_superuser or user.profile.role == 'author' or user.profile.role == 'admin' %}
-                        <a href="{% url 'post_create' %}" class="btn btn-success btn-sm">+ Write Post</a>
-                        <a href="{% url 'my_posts' %}" class="btn btn-outline-dark btn-sm">My Posts</a>
+                        <a href="{% url 'post_create' %}" class="btn btn-forest btn-sm rounded-pill px-3">+ Write Post</a>
+                        <a href="{% url 'my_posts' %}" class="btn btn-outline-forest btn-sm rounded-pill px-3">My Posts</a>
                     {% endif %}
-                    <a href="{% url 'saved_posts' %}" class="btn btn-outline-dark btn-sm">Saved</a>
-                    <a href="{% url 'profile' %}" class="text-decoration-none text-dark fw-semibold small ms-1 px-2 py-1 rounded bg-white border">
+                    <a href="{% url 'saved_posts' %}" class="btn btn-outline-forest btn-sm rounded-pill px-3">Saved</a>
+                    <a href="{% url 'profile' %}" class="text-decoration-none text-dark fw-semibold small ms-1 px-3 py-1 rounded-pill bg-white border shadow-sm">
                         {{ user.username }}
-                        <span class="badge bg-success text-capitalize">{{ user.profile.role }}</span>
+                        <span class="badge rounded-pill text-capitalize ms-1" style="background-color: #1b4332;">{{ user.profile.role }}</span>
                     </a>
-                    <a href="{% url 'setup_2fa' %}" class="btn btn-outline-success btn-sm">2FA</a>
+                    <a href="{% url 'setup_2fa' %}" class="btn btn-outline-forest btn-sm rounded-pill px-3">2FA</a>
                     {% if user.is_staff or user.profile.role == 'admin' %}
-                        <a href="/admin/" class="btn btn-outline-dark btn-sm">Admin</a>
+                        <a href="/admin/" class="btn btn-outline-dark btn-sm rounded-pill px-3">Admin</a>
                     {% endif %}
-                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm">Logout</a>
+                    <a href="{% url 'logout' %}" class="btn btn-outline-danger btn-sm rounded-pill px-3">Logout</a>
                 {% else %}
-                    <a href="{% url 'login' %}" class="btn btn-outline-dark btn-sm">Login</a>
-                    <a href="{% url 'register' %}" class="btn btn-success btn-sm">Sign Up</a>
+                    <a href="{% url 'login' %}" class="btn btn-outline-forest btn-sm rounded-pill px-3">Login</a>
+                    <a href="{% url 'register' %}" class="btn btn-forest btn-sm rounded-pill px-3">Sign Up</a>
                 {% endif %}
             </div>
         </div>
     </nav>
 
-    <main class="container my-5 flex-grow-1">
+    <main class="container my-4 flex-grow-1">
         {% if messages %}
             {% for message in messages %}
-                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
                     {{ message }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
@@ -62,10 +215,25 @@
         {% block content %}{% endblock %}
     </main>
 
-    <footer class="bg-pista text-dark border-top text-center py-3 mt-auto">
-        <small class="fw-semibold">&copy; 2026 ADK Blog | MCA Semester 1 Project</small>
+    <footer class="bg-pista text-dark border-top py-4 mt-auto">
+        <div class="container d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
+            <div class="d-flex align-items-center gap-2">
+                <img src="{% static 'blog/logo.png' %}" alt="ADK Blog" height="28" class="rounded">
+                <span class="fw-bold" style="color: #1b4332;">ADK Blog</span>
+            </div>
+            <small class="text-muted">Built with Django &amp; Bootstrap 5 &bull; Secured with Argon2id, RBAC &amp; TOTP 2FA</small>
+            <small class="fw-semibold">&copy; 2026 ADK Blog</small>
+        </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        window.addEventListener('scroll', () => {
+            const scrollTop = document.documentElement.scrollTop || document.body.scrollTop;
+            const scrollHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const progress = scrollHeight > 0 ? (scrollTop / scrollHeight) * 100 : 0;
+            document.getElementById('readingProgress').style.width = progress + '%';
+        });
+    </script>
 </body>
 </html>

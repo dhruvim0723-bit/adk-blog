@@ -5,33 +5,38 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-lg-8">
-        <article class="card shadow-sm border-0 p-4 mb-4">
-            <div class="d-flex justify-content-between align-items-center mb-2">
+        <article class="card shadow-sm border-0 rounded-4 p-4 p-md-5 mb-4 bg-white">
+            <div class="d-flex justify-content-between align-items-center mb-3">
                 {% if post.category %}
-                    <span class="badge bg-secondary">{{ post.category.name }}</span>
+                    <span class="badge rounded-pill bg-pista text-dark border px-3 py-2">{{ post.category.name }}</span>
                 {% else %}
                     <span></span>
                 {% endif %}
                 {% if user.is_authenticated %}
                     {% if user == post.author or user.is_superuser or user.profile.role == 'admin' %}
                         <div class="d-flex gap-2">
-                            <a href="{% url 'post_edit' post.slug %}" class="btn btn-outline-success btn-sm">Edit Article</a>
-                            <a href="{% url 'post_delete' post.slug %}" class="btn btn-outline-danger btn-sm">Delete</a>
+                            <a href="{% url 'post_edit' post.slug %}" class="btn btn-outline-forest btn-sm rounded-pill px-3">Edit Article</a>
+                            <a href="{% url 'post_delete' post.slug %}" class="btn btn-outline-danger btn-sm rounded-pill px-3">Delete</a>
                         </div>
                     {% endif %}
                 {% endif %}
             </div>
 
-            <h1 class="fw-bold mb-2">{{ post.title }}</h1>
-            <p class="text-muted small mb-4">
-                By <strong>{{ post.author.username }}</strong> &bull; {{ post.created_at|date:"F d, Y" }}
-            </p>
+            <h1 class="fw-bold mb-3" style="color: #1b4332;">{{ post.title }}</h1>
+
+            <div class="d-flex align-items-center gap-2 mb-4 pb-3 border-bottom">
+                <span class="author-avatar">{{ post.author.username|slice:":1" }}</span>
+                <div class="small">
+                    <strong class="text-dark">{{ post.author.username }}</strong>
+                    <span class="text-muted"> &bull; Published on {{ post.created_at|date:"F d, Y" }}</span>
+                </div>
+            </div>
 
             {% if post.cover_image %}
-                <img src="{{ post.cover_image.url }}" alt="{{ post.title }}" class="img-fluid rounded mb-4" style="max-height: 420px; width: 100%; object-fit: cover;">
+                <img src="{{ post.cover_image.url }}" alt="{{ post.title }}" class="img-fluid rounded-4 shadow-sm mb-4" style="max-height: 440px; width: 100%; object-fit: cover;">
             {% endif %}
 
-            <div class="fs-6 lh-lg">
+            <div class="fs-6 lh-lg article-body">
                 {{ post.content|linebreaks }}
             </div>
 
@@ -41,27 +46,27 @@
                     <div class="d-flex gap-2">
                         <form method="POST" action="{% url 'toggle_like' post.slug %}">
                             {% csrf_token %}
-                            <button type="submit" class="btn {% if is_liked %}btn-success{% else %}btn-outline-success{% endif %} btn-sm">
+                            <button type="submit" class="btn {% if is_liked %}btn-forest{% else %}btn-outline-forest{% endif %} btn-sm rounded-pill px-3">
                                 &#128077; Like ({{ post.likes.count }})
                             </button>
                         </form>
                         <form method="POST" action="{% url 'toggle_dislike' post.slug %}">
                             {% csrf_token %}
-                            <button type="submit" class="btn {% if is_disliked %}btn-danger{% else %}btn-outline-danger{% endif %} btn-sm">
+                            <button type="submit" class="btn {% if is_disliked %}btn-danger{% else %}btn-outline-danger{% endif %} btn-sm rounded-pill px-3">
                                 &#128078; Dislike ({{ post.dislikes.count }})
                             </button>
                         </form>
                     </div>
                     <form method="POST" action="{% url 'toggle_save' post.slug %}">
                         {% csrf_token %}
-                        <button type="submit" class="btn {% if is_saved %}btn-dark{% else %}btn-outline-dark{% endif %} btn-sm">
+                        <button type="submit" class="btn {% if is_saved %}btn-dark{% else %}btn-outline-dark{% endif %} btn-sm rounded-pill px-3">
                             {% if is_saved %}&#9733; Saved{% else %}&#9734; Save Article{% endif %}
                         </button>
                     </form>
                 {% else %}
                     <div class="text-muted small">
                         &#128077; {{ post.likes.count }} Likes &bull; &#128078; {{ post.dislikes.count }} Dislikes &mdash;
-                        <a href="{% url 'login' %}" class="text-success fw-semibold text-decoration-none">Log in</a> to like, dislike, or save this article.
+                        <a href="{% url 'login' %}" class="fw-semibold text-decoration-none" style="color: #1b4332;">Log in</a> to like, dislike, or save this article.
                     </div>
                 {% endif %}
             </div>
@@ -69,12 +74,12 @@
 
         {% if related_posts %}
             <section class="mb-4">
-                <h5 class="fw-bold mb-3">More in {{ post.category.name }}</h5>
+                <h5 class="fw-bold mb-3" style="color: #1b4332;">More in {{ post.category.name }}</h5>
                 <div class="row g-3">
                     {% for rel in related_posts %}
                         <div class="col-md-4">
-                            <div class="card h-100 shadow-sm border-0 p-3">
-                                <h6 class="fw-bold mb-1">
+                            <div class="card post-card h-100 shadow-sm border-0 p-3 bg-white">
+                                <h6 class="editorial-title fw-bold mb-1">
                                     <a href="{% url 'post_detail' rel.slug %}" class="text-decoration-none text-dark">{{ rel.title|truncatechars:50 }}</a>
                                 </h6>
                                 <small class="text-muted">{{ rel.created_at|date:"M d, Y" }}</small>
@@ -85,16 +90,19 @@
             </section>
         {% endif %}
 
-        <section class="card shadow-sm border-0 p-4">
-            <h4 class="fw-bold mb-3">Comments ({{ comments.count }})</h4>
+        <section class="card shadow-sm border-0 rounded-4 p-4 p-md-5 bg-white">
+            <h4 class="fw-bold mb-4" style="color: #1b4332;">Comments ({{ comments.count }})</h4>
 
             {% for comment in comments %}
-                <div class="border-bottom pb-3 mb-3">
-                    <div class="d-flex justify-content-between">
-                        <strong>{{ comment.name }}</strong>
-                        <small class="text-muted">{{ comment.created_at|date:"M d, Y H:i" }}</small>
+                <div class="d-flex gap-3 border-bottom pb-3 mb-3">
+                    <span class="author-avatar mt-1">{{ comment.name|slice:":1" }}</span>
+                    <div class="flex-grow-1">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong class="text-dark">{{ comment.name }}</strong>
+                            <small class="text-muted">{{ comment.created_at|date:"M d, Y H:i" }}</small>
+                        </div>
+                        <p class="mb-0 mt-1 text-secondary">{{ comment.body }}</p>
                     </div>
-                    <p class="mb-0 mt-1">{{ comment.body }}</p>
                 </div>
             {% empty %}
                 <p class="text-muted">No comments yet. Be the first to share your thoughts!</p>
@@ -106,16 +114,16 @@
                 {% csrf_token %}
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
-                        <input type="text" name="name" class="form-control" placeholder="Your Name" value="{% if user.is_authenticated %}{{ user.username }}{% endif %}" required>
+                        <input type="text" name="name" class="form-control rounded-3" placeholder="Your Name" value="{% if user.is_authenticated %}{{ user.username }}{% endif %}" required>
                     </div>
                     <div class="col-md-6">
-                        <input type="email" name="email" class="form-control" placeholder="Your Email" value="{% if user.is_authenticated %}{{ user.email }}{% endif %}" required>
+                        <input type="email" name="email" class="form-control rounded-3" placeholder="Your Email" value="{% if user.is_authenticated %}{{ user.email }}{% endif %}" required>
                     </div>
                 </div>
                 <div class="mb-3">
-                    <textarea name="body" rows="3" class="form-control" placeholder="Write your comment..." required></textarea>
+                    <textarea name="body" rows="3" class="form-control rounded-3" placeholder="Write your comment..." required></textarea>
                 </div>
-                <button type="submit" class="btn btn-success">Post Comment</button>
+                <button type="submit" class="btn btn-forest rounded-pill px-4">Post Comment</button>
             </form>
         </section>
     </div>
