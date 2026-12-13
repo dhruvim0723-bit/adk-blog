@@ -1,0 +1,48 @@
+{% extends 'blog/base.html' %}
+
+{% block title %}2FA Security - ADK Blog{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-sm border-0 p-4">
+            <h3 class="fw-bold mb-3">Two-Factor Authentication (2FA)</h3>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-info py-2 small">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+
+            {% if two_factor_enabled %}
+                <div class="alert alert-success">
+                    <strong>Active:</strong> Your account is protected with Authenticator App 2FA.
+                </div>
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="disable">
+                    <button type="submit" class="btn btn-outline-danger">Disable 2FA</button>
+                </form>
+            {% else %}
+                <p class="text-muted small">
+                    Scan this QR code using <strong>Google Authenticator</strong> or <strong>Microsoft Authenticator</strong>, then enter the 6-digit code below to activate 2FA.
+                </p>
+                <div class="text-center my-3">
+                    <img src="data:image/png;base64,{{ qr_base64 }}" alt="2FA QR Code" class="border rounded p-2 bg-white" width="200">
+                    <div class="small text-muted mt-2">
+                        Manual setup key: <code class="user-select-all">{{ secret }}</code>
+                    </div>
+                </div>
+                <form method="POST">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">6-Digit Verification Code</label>
+                        <input type="text" name="otp_code" maxlength="6" class="form-control text-center fs-5" placeholder="000000" required>
+                    </div>
+                    <button type="submit" class="btn btn-success w-100">Verify & Enable 2FA</button>
+                </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

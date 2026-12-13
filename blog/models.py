@@ -20,12 +20,11 @@ class Post(models.Model):
         ('draft', 'Draft'),
         ('published', 'Published'),
     )
-
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True)
     author = models.ForeignKey(User, on_delete=models.CASCADE, related_name='blog_posts')
     category = models.ForeignKey(Category, on_delete=models.SET_NULL, null=True, blank=True, related_name='posts')
-    image = models.ImageField(upload_to='blog_images/', blank=True, null=True)
+    cover_image = models.ImageField(upload_to='post_covers/', blank=True, null=True)
     content = models.TextField()
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='published')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -40,7 +39,7 @@ class Post(models.Model):
 
 class Comment(models.Model):
     post = models.ForeignKey(Post, on_delete=models.CASCADE, related_name='comments')
-    name = models.CharField(max_length=100)
+    name = models.CharField(max_length=80)
     email = models.EmailField()
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
@@ -61,6 +60,8 @@ class Profile(models.Model):
     )
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
     role = models.CharField(max_length=10, choices=ROLE_CHOICES, default='reader')
+    two_factor_enabled = models.BooleanField(default=False)
+    totp_secret = models.CharField(max_length=32, blank=True, null=True)
 
     def __str__(self):
         return f"{self.user.username} ({self.role})"

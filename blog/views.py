@@ -1,54 +1,20 @@
-from django.shortcuts import render, get_object_or_404, redirect
-from django.db.models import Q
-from .models import Post, Category
+import base64
 from functools import wraps
+from io import BytesIO
+import pyotp
+import qrcode
 from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.models import User
 from django.core.cache import cache
+from django.db.models import Q
 from django.http import HttpResponseForbidden
-
-
-def post_list(request):
-    category_slug = request.GET.get('category')
-    query = request.GET.get('q', '').strip()
-    categories = Category.objects.all()
-    posts = Post.objects.filter(status='published')
-
-    active_category = None
-    if category_slug:
-        active_category = get_object_or_404(Category, slug=category_slug)
-        posts = posts.filter(category=active_category)
-
-    if query:
-        posts = posts.filter(
-            Q(title__icontains=query) | Q(content__icontains=query)
-        )
-
-    return render(request, 'blog/post_list.html', {
-        'posts': posts,
-        'categories': categories,
-        'active_category': active_category,
-        'query': query,
-    })
-
-
-def post_detail(request, slug):
-    post = get_object_or_404(Post, slug=slug, status='published')
-    comments = post.comments.filter(active=True)
-
-    if request.method == 'POST':
-        name = request.POST.get('name')
-        email = request.POST.get('email')
-        body = request.POST.get('body')
-        if name and email and body:
-            post.comments.create(name=name, email=email, body=body)
-            return redirect('post_detail', slug=post.slug)
-
-    return render(request, 'blog/post_detail.html', {
-        'post': post,
-        'comments': comments,
-    })
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.text import slugify
+from .forms import PostForm
+from .models import Category, Comment, Post
 
 
 def role_required(allowed_roles):
@@ -63,6 +29,106 @@ def role_required(allowed_roles):
             return view_func(request, *args, **kwargs)
         return wrapper
     return decorator
+
+
+def post_list(request):
+    posts = Post.objects.filter(status='published')
+    categories = Category.objects.all()
+
+    category_slug = request.GET.get('category')
+    query = request.GET.get('q')
+
+    if category_slug:
+        posts = posts.filter(category__slug=category_slug)
+
+    if query:
+        posts = posts.filter(
+            Q(title__icontains=query) | Q(content__icontains=query)
+        )
+
+    return render(request, 'blog/post_list.html', {
+        'posts': posts,
+        'categories': categories,
+        'selected_category': category_slug,
+        'query': query,
+    })
+
+
+def post_detail(request, slug):
+    post = get_object_or_404(Post, slug=slug, status='published')
+    comments = post.comments.filter(active=True)
+    new_comment = None
+
+    if request.method == 'POST':
+        name = request.POST.get('name', '').strip()
+        email = request.POST.get('email', '').strip()
+        body = request.POST.get('body', '').strip()
+        if name and email and body:
+            new_comment = Comment.objects.create(
+                post=post,
+                name=name,
+                email=email,
+                body=body
+            )
+            return redirect('post_detail', slug=post.slug)
+
+    return render(request, 'blog/post_detail.html', {
+        'post': post,
+        'comments': comments,
+        'new_comment': new_comment,
+    })
+
+
+@role_required(['author', 'admin'])
+def post_create(request):
+    if request.method == 'POST':
+        form = PostForm(request.POST, request.FILES)
+        if form.is_valid():
+            post = form.save(commit=False)
+            post.author = request.user
+            base_slug = slugify(post.title) or 'post'
+            slug = base_slug
+            counter = 1
+            while Post.objects.filter(slug=slug).exists():
+                slug = f"{base_slug}-{counter}"
+                counter += 1
+            post.slug = slug
+            post.save()
+            messages.success(request, "Article saved successfully!")
+            if post.status == 'published':
+                return redirect('post_detail', slug=post.slug)
+            return redirect('post_list')
+    else:
+        form = PostForm()
+
+    return render(request, 'blog/post_form.html', {
+        'form': form,
+        'form_title': 'Write a New Article',
+    })
+
+
+@role_required(['author', 'admin'])
+def post_edit(request, slug):
+    post = get_object_or_404(Post, slug=slug)
+    user_role = getattr(getattr(request.user, 'profile', None), 'role', 'reader')
+    if post.author != request.user and user_role != 'admin' and not request.user.is_superuser:
+        return HttpResponseForbidden("You can only edit your own articles.")
+
+    if request.method == 'POST':
+        form = PostForm(request.POST, request.FILES, instance=post)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Article updated successfully!")
+            if post.status == 'published':
+                return redirect('post_detail', slug=post.slug)
+            return redirect('post_list')
+    else:
+        form = PostForm(instance=post)
+
+    return render(request, 'blog/post_form.html', {
+        'form': form,
+        'form_title': 'Edit Article',
+    })
 
 
 def register_view(request):
@@ -104,6 +170,10 @@ def login_view(request):
         user = authenticate(request, username=username, password=password)
         if user is not None:
             cache.delete(cache_key)
+            profile = getattr(user, 'profile', None)
+            if profile and profile.two_factor_enabled and profile.totp_secret:
+                request.session['pre_2fa_user_id'] = user.id
+                return redirect('verify_2fa')
             login(request, user)
             return redirect('post_list')
         else:
@@ -118,3 +188,71 @@ def login_view(request):
 def logout_view(request):
     logout(request)
     return redirect('post_list')
+
+
+@login_required
+def setup_2fa_view(request):
+    profile = request.user.profile
+
+    if request.method == 'POST':
+        action = request.POST.get('action')
+        if action == 'disable':
+            profile.two_factor_enabled = False
+            profile.totp_secret = None
+            profile.save()
+            messages.success(request, "Two-Factor Authentication has been disabled.")
+            return redirect('setup_2fa')
+
+        otp_code = request.POST.get('otp_code', '').strip()
+        secret = request.session.get('temp_totp_secret')
+        if secret and pyotp.TOTP(secret).verify(otp_code, valid_window=1):
+            profile.totp_secret = secret
+            profile.two_factor_enabled = True
+            profile.save()
+            request.session.pop('temp_totp_secret', None)
+            messages.success(request, "2FA is now enabled on your account!")
+            return redirect('setup_2fa')
+        else:
+            messages.error(request, "Invalid 6-digit code. Please check your authenticator app and try again.")
+
+    qr_base64 = None
+    secret = None
+    if not profile.two_factor_enabled:
+        secret = request.session.get('temp_totp_secret') or pyotp.random_base32()
+        request.session['temp_totp_secret'] = secret
+        totp_uri = pyotp.TOTP(secret).provisioning_uri(
+            name=request.user.username,
+            issuer_name="ADK Blog"
+        )
+        img = qrcode.make(totp_uri)
+        buffer = BytesIO()
+        img.save(buffer, format="PNG")
+        qr_base64 = base64.b64encode(buffer.getvalue()).decode('utf-8')
+
+    return render(request, 'blog/setup_2fa.html', {
+        'two_factor_enabled': profile.two_factor_enabled,
+        'qr_base64': qr_base64,
+        'secret': secret,
+    })
+
+
+def verify_2fa_view(request):
+    user_id = request.session.get('pre_2fa_user_id')
+    if not user_id:
+        return redirect('login')
+
+    user = User.objects.filter(id=user_id).first()
+    if not user or not getattr(user, 'profile', None):
+        return redirect('login')
+
+    if request.method == 'POST':
+        otp_code = request.POST.get('otp_code', '').strip()
+        totp = pyotp.TOTP(user.profile.totp_secret)
+        if totp.verify(otp_code, valid_window=1):
+            request.session.pop('pre_2fa_user_id', None)
+            login(request, user)
+            return redirect('post_list')
+        else:
+            messages.error(request, "Invalid or expired 6-digit code. Please try again.")
+
+    return render(request, 'blog/verify_2fa.html')
